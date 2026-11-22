@@ -180,6 +180,29 @@ def windowpane(geom, min_side, coverage=0.65, min_web=0.2):
 
 
 # ---------------------------------------------------------------------------
+# square corners
+# ---------------------------------------------------------------------------
+
+def square_corners(geom, min_fill=0.9):
+  """Replace each opening that nearly fills its smallest enclosing rectangle,
+     such as KiCad's rounded-rectangle pads, with that rectangle. The reader
+     builds a rounded corner from chords well under 0.2 mm long, too short for
+     a drag knife to cut; four straight edges cut cleanly. Openings with holes,
+     or filling less than min_fill of the rectangle (round pads, short ovals,
+     odd shapes), are left alone. Returns (geometry, number squared)."""
+  out = []
+  squared = 0
+  for poly in gerber_reader.polygons(geom):
+    rect = poly.minimum_rotated_rectangle
+    if not poly.interiors and rect.area > 0 and poly.area / rect.area >= min_fill:
+      out.append(rect)
+      squared += 1
+    else:
+      out.append(poly)
+  return (unary_union(out) if out else Polygon()), squared
+
+
+# ---------------------------------------------------------------------------
 # shrinking
 # ---------------------------------------------------------------------------
 

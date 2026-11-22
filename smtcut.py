@@ -82,6 +82,7 @@ MATERIAL_SETTINGS = {
     'speed': None, 'force': None, 'media_size': None, 'depth': None,
     'toolholder': 1, 'blade_diameter': 0.9, 'mat': 'cameo_12x12', 'overcut': 0.025,
     'thickness': None, 'shrink': 0.0, 'windowpane': None, 'pane_coverage': 0.65,
+    'square_corners': True,
 }
 
 
@@ -111,8 +112,11 @@ def resolve_settings(args, cnf):
 
 
 def design_openings(geom, args):
-    """Window-pane, check paste release, shrink; return SMTCut strokes."""
+    """Square corners, window-pane, check paste release, shrink; return SMTCut strokes."""
     import gerber_reader
+    if args.square_corners:
+        geom, squared = paste.square_corners(geom)
+        print(f"squared the corners of {squared} openings", file=sys.stderr)
     if args.windowpane:
         geom, split, warnings = paste.windowpane(geom, args.windowpane, args.pane_coverage)
         for w in warnings:
@@ -216,6 +220,10 @@ def main():
              '(e.g. QFN centre pads); off by default')
     design.add_argument('--pane_coverage', type=float, default=None, metavar='FRACTION',
         help='paste coverage of window-paned openings (default: 0.65)')
+    design.add_argument('--square_corners', action=argparse.BooleanOptionalAction, default=None,
+        help='cut rounded-rectangle and long oval openings (KiCad\'s default pads) as plain '
+             'rectangles: a drag knife can\'t cut the short chords of a rounded corner '
+             '(default: on; --no-square_corners cuts the outlines as drawn)')
 
     mat = parser.add_argument_group('saved materials')
     mat.add_argument('--material', metavar='NAME',
@@ -245,12 +253,14 @@ def main():
         print(f"ERROR: File '{args.input_filename}' can't be found. Exiting.", file=sys.stderr)
         sys.exit(1)
 
+    # square corners default to on, so only warn about them when asked for
+    square_corners_given = args.square_corners is not None
     resolve_settings(args, cnf)
 
     extension = os.path.splitext(args.input_filename)[1][1:].lower()
     if extension in ('pdf',) + INKSCAPE_EXTENSIONS or args.legacy_gerbv:
-        if args.thickness or args.shrink or args.windowpane:
-            print("warning: thickness, shrink and window-pane settings only apply to Gerber "
+        if args.thickness or args.shrink or args.windowpane or square_corners_given:
+            print("warning: thickness, shrink, window-pane and square-corner settings only apply to Gerber "
                   "files read by the built-in reader; ignored for this input.", file=sys.stderr)
         strokes = legacy_strokes(args.input_filename, extension)
     else:

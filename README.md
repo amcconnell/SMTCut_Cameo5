@@ -88,6 +88,7 @@ Useful options (all of them: `python3 smtcut.py --help`):
 | `--thickness 5mil` | check paste release for this film thickness |
 | `--shrink 0.05` | shrink openings (mm) to compensate for the knife |
 | `--windowpane 2.5` | split openings at least 2.5 mm wide into panes |
+| `--no-square_corners` | cut rounded pads as drawn instead of as rectangles (see below) |
 | `--material NAME` | use saved settings (see below) |
 | `--cutter raw` | the original output to stdout for Cameo 1/2 and `file2graphtec.py` |
 
@@ -96,6 +97,8 @@ The stencil is rotated 90° on the mat (Gerber X runs along the feed) but never 
 ## Stencil design
 
 These work on Gerber files read by the built-in reader.
+
+**Square corners (on by default).** KiCad's default pads are rounded rectangles, and the reader builds each rounded corner from chords under 0.2 mm long. A drag knife can't cut strokes that short: its tip trails behind the swivel, so the corners come out as missed or ragged cuts. Every opening that fills at least 90% of its smallest enclosing rectangle (rounded rectangles, long ovals) is cut as that rectangle instead. Round pads, short ovals and odd shapes are cut as drawn. On a KiCad board with 75 pads this cut the job from 4,169 strokes per pass to 605 (40 minutes to 8 on a Cameo 5 Alpha), and the corners came out far cleaner than the rounded version's. The extra paste at each corner is negligible at these sizes. `--no-square_corners` cuts the outlines as drawn.
 
 **Paste-release check.** Give the film thickness and every opening is checked against the IPC-7525 rules of thumb: area ratio (opening area ÷ wall area) of at least 0.66, and width ÷ thickness of at least 1.5. Below those, paste tends to stay in the opening instead of printing on the pad.
 

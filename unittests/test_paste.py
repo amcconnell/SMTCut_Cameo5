@@ -109,6 +109,23 @@ def test_windowpane_minimum_web():
          panes[2].bounds[0] - panes[0].bounds[2] == pytest.approx(0.2)
 
 
+# -- square corners ---------------------------------------------------------------
+
+def test_square_corners_rounds_rects_but_not_circles():
+  # a KiCad-style rounded rectangle: 1.3 x 0.9 mm, corner radius 0.225
+  pad = box(0.225, 0.225, 1.075, 0.675).buffer(0.225)
+  turned = affinity.rotate(pad, 30, origin=(10, 10))
+  round_pad = Point(5, 5).buffer(0.5)
+  geom = pad.union(turned).union(round_pad)
+  out, squared = paste.square_corners(geom)
+  assert squared == 2
+  polys = gr.polygons(out)
+  assert len(polys) == 3
+  assert sorted(len(p.exterior.coords) - 1 for p in polys)[:2] == [4, 4]
+  assert any(p.bounds == pytest.approx((0, 0, 1.3, 0.9)) for p in polys)
+  assert out.area == pytest.approx(2 * 1.3 * 0.9 + round_pad.area, rel=1e-6)
+
+
 # -- shrink -----------------------------------------------------------------------
 
 def test_shrink_keeps_square_corners():
